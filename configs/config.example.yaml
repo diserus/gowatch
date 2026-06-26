@@ -1,0 +1,26 @@
+http:
+  addr: ":9090"
+
+database:
+  url: "postgres://postgres:gowatch@localhost:5432/gowatch?sslmode=disable"
+
+scrape:
+  interval: 15s
+  timeout: 5s
+  targets:
+    - name: demo-app
+      url: http://localhost:8080/metrics
+
+storage:
+  retention: 168h
+
+rules:
+  interval: 30s
+
+smtp:
+  host: smtp.example.com
+  port: 587
+  username: gowatch@example.com
+  from: gowatch@example.com
+  to: admin@example.com
+  rate_limit_every: 10m

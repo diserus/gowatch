@@ -1,0 +1,422 @@
+:root {
+  color: #1d252c;
+  background: #f4f6f8;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+.appShell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(1180px, calc(100vw - 32px));
+  margin: 0 auto;
+  padding: 18px 0 32px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+}
+
+.brand,
+.targetPicker,
+.tabs,
+.chartControls,
+.statusStrip {
+  display: flex;
+  align-items: center;
+}
+
+.brand {
+  gap: 10px;
+  color: #123544;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.targetPicker {
+  gap: 8px;
+}
+
+select,
+input {
+  min-height: 36px;
+  border: 1px solid #c6d0da;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1d252c;
+  padding: 0 10px;
+}
+
+select {
+  padding-right: 34px;
+}
+
+.iconButton,
+.textButton,
+.tabs button,
+.segmented button {
+  border: 1px solid #c6d0da;
+  background: #ffffff;
+  color: #26333b;
+  cursor: pointer;
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+}
+
+.iconButton.danger {
+  color: #9a341f;
+}
+
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  border-radius: 6px;
+  padding: 0 12px;
+}
+
+.tabs {
+  gap: 8px;
+  border-bottom: 1px solid #d7dee5;
+  padding-bottom: 10px;
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  border-radius: 6px;
+  padding: 0 12px;
+}
+
+.tabs button.active,
+.segmented button.active {
+  border-color: #256f8f;
+  background: #e7f1f5;
+  color: #123544;
+}
+
+.errorBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e5a3a3;
+  border-radius: 6px;
+  background: #fff4f2;
+  color: #8b2828;
+  padding: 10px 12px;
+}
+
+.sectionStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.statusStrip {
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  border-top: 1px solid #d7dee5;
+  border-bottom: 1px solid #d7dee5;
+  color: #596873;
+  overflow-wrap: anywhere;
+}
+
+.metricGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.metricCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 128px;
+  border: 1px solid #d7dee5;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 14px;
+}
+
+.metricCard span,
+.metricCard small {
+  color: #596873;
+}
+
+.metricCard strong {
+  font-size: 26px;
+  line-height: 1.2;
+  color: #123544;
+  overflow-wrap: anywhere;
+}
+
+.tablePanel {
+  overflow-x: auto;
+  border: 1px solid #d7dee5;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+th,
+td {
+  border-bottom: 1px solid #edf0f3;
+  padding: 12px 14px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+th {
+  color: #596873;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+td {
+  color: #26333b;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  min-height: 26px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.status.up {
+  background: #dff5e7;
+  color: #1f6a3a;
+}
+
+.status.down {
+  background: #ffe5df;
+  color: #9a341f;
+}
+
+.chartSection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.alertsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.splitGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 14px;
+  align-items: start;
+}
+
+.ruleForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #d7dee5;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 14px;
+}
+
+.ruleForm label,
+.ruleRow label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #596873;
+  font-size: 13px;
+}
+
+.ruleForm input,
+.ruleForm select {
+  width: 100%;
+}
+
+.ruleRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.checkLine {
+  flex-direction: row !important;
+  align-items: center;
+}
+
+.checkLine input {
+  width: 16px;
+  min-height: 16px;
+}
+
+.severity {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border-radius: 999px;
+  padding: 0 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.severity.critical {
+  background: #ffe5df;
+  color: #9a341f;
+}
+
+.severity.warning {
+  background: #fff4cf;
+  color: #765400;
+}
+
+.severity.info {
+  background: #e7f1f5;
+  color: #256f8f;
+}
+
+.chartControls {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.chartControls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #596873;
+}
+
+.segmented {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 48px);
+  border: 1px solid #c6d0da;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.segmented button {
+  min-height: 34px;
+  border: 0;
+  border-right: 1px solid #c6d0da;
+}
+
+.segmented button:last-child {
+  border-right: 0;
+}
+
+.chartCanvas {
+  width: 100%;
+  height: 430px;
+  border: 1px solid #d7dee5;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 10px;
+}
+
+.emptyState {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #596873;
+}
+
+@media (max-width: 820px) {
+  .appShell {
+    width: min(100vw - 20px, 1180px);
+    padding-top: 12px;
+  }
+
+  .topbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .targetPicker {
+    justify-content: space-between;
+  }
+
+  .metricGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chartCanvas {
+    height: 340px;
+  }
+
+  .splitGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tabs button {
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  .metricGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .chartControls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .chartControls label,
+  .chartControls select,
+  .textButton {
+    width: 100%;
+  }
+}
