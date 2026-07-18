@@ -222,9 +222,9 @@ func (s *PostgresStorage) StartRetention(ctx context.Context, every, keepFor tim
 					continue
 				}
 				logger.Info("retention cleanup completed", "deleted", deleted)
-			if onDelete != nil {
-				onDelete(deleted)
-			}
+				if onDelete != nil {
+					onDelete(deleted)
+				}
 			case <-ctx.Done():
 				return
 			}

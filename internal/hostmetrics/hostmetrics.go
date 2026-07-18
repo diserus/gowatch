@@ -12,20 +12,20 @@ import (
 )
 
 type Metrics struct {
-	CPUPercent  float64
-	MemTotal    int64
-	MemFree     int64
-	MemAvail    int64
-	Load1       float64
-	Load5       float64
-	Load15      float64
+	CPUPercent float64
+	MemTotal   int64
+	MemFree    int64
+	MemAvail   int64
+	Load1      float64
+	Load5      float64
+	Load15     float64
 }
 
 type Collector struct {
-	procPath   string
-	lastCPU    cpuTime
-	lastTime   time.Time
-	mu         sync.Mutex
+	procPath string
+	lastCPU  cpuTime
+	lastTime time.Time
+	mu       sync.Mutex
 }
 
 type cpuTime struct {

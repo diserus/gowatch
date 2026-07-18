@@ -20,12 +20,12 @@ type Store interface {
 }
 
 type Engine struct {
-	store        Store
-	notifier     notifier.Notifier
-	interval     time.Duration
-	logger       *slog.Logger
-	firstSeen    map[int64]time.Time
-	onAlertFired func(ruleName string)
+	store           Store
+	notifier        notifier.Notifier
+	interval        time.Duration
+	logger          *slog.Logger
+	firstSeen       map[int64]time.Time
+	onAlertFired    func(ruleName string)
 	onAlertResolved func(ruleName string)
 }
 
@@ -48,7 +48,7 @@ func NewEngine(store Store, n notifier.Notifier, interval time.Duration, logger 
 	}
 }
 
-func (e *Engine) SetOnAlertFired(fn func(ruleName string))  { e.onAlertFired = fn }
+func (e *Engine) SetOnAlertFired(fn func(ruleName string))    { e.onAlertFired = fn }
 func (e *Engine) SetOnAlertResolved(fn func(ruleName string)) { e.onAlertResolved = fn }
 
 func (e *Engine) Run(ctx context.Context) {
