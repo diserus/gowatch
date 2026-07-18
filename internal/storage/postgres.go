@@ -193,6 +193,7 @@ func (s *PostgresStorage) QueryLatest(ctx context.Context, name string, labels m
 	return value, ts, nil
 }
 
+
 func (s *PostgresStorage) DeleteOlderThan(ctx context.Context, cutoff time.Time) (int64, error) {
 	tag, err := s.pool.Exec(ctx, `DELETE FROM metrics WHERE ts < $1`, cutoff)
 	if err != nil {

@@ -31,8 +31,8 @@ const appMetrics = [
   { name: 'go_memory_stack_inuse_bytes', label: 'Память стека', unit: 'bytes' },
   { name: 'go_gc_runs_total', label: 'Сборок мусора', unit: '' },
   { name: 'go_gc_pause_seconds_total', label: 'Паузы GC', unit: 'sec' },
-  { name: 'http_requests_total', label: 'HTTP успешно', unit: '', extraLabels: { status: '200' } },
-  { name: 'http_requests_total', label: 'HTTP ошибок', unit: '', extraLabels: { status: '500' } },
+  { name: 'http_requests_total', label: 'HTTP успешно', unit: '', extraLabels: { path: '/api/orders', status: '200' } },
+  { name: 'http_requests_total', label: 'HTTP ошибок', unit: '', extraLabels: { path: '/api/orders', status: '500' } },
   { name: 'process_uptime_seconds', label: 'Аптайм', unit: 'sec' },
 ];
 
@@ -56,8 +56,8 @@ const appChartMetrics = [
   'go_gc_pause_seconds_total',
   'go_gc_runs_total',
   'process_uptime_seconds',
-  'rate(http_requests_total{status="200"})',
-  'rate(http_requests_total{status="500"})',
+  'rate(http_requests_total{path="/api/orders",status="200"})',
+  'rate(http_requests_total{path="/api/orders",status="500"})',
 ];
 
 const processChartMetrics = [
@@ -366,7 +366,7 @@ function App() {
           </div>
           <div className="metricGrid">
             {metricCards.map((metric) => (
-              <MetricCard key={metric.name + '_' + (metric.extraLabels?.status || '')} metric={metric} value={latest[metric.name + '_' + (metric.extraLabels?.status || '')] ?? latest[metric.name]} />
+              <MetricCard key={metric.name + '_' + (metric.extraLabels?.status || '')} metric={metric} value={latest[metric.name + '_' + (metric.extraLabels ? Object.values(metric.extraLabels).join('_') : '')] ?? latest[metric.name]} />
             ))}
           </div>
         </section>

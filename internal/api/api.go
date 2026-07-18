@@ -89,6 +89,7 @@ func (h *Handler) handleMetricLatest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+
 	value, ts, err := h.store.QueryLatest(r.Context(), name, labelsFromQuery(r, "name"))
 	if errors.Is(err, storage.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "metric not found")
