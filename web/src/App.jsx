@@ -188,6 +188,12 @@ function App() {
     return () => { active = false; window.clearInterval(id); };
   }, [tab]);
 
+  useEffect(() => {
+    if (tab !== 'overview' || !selectedTarget) return;
+    const id = window.setInterval(() => { refreshLatest(selectedTarget); }, 1000);
+    return () => window.clearInterval(id);
+  }, [tab, selectedTarget]);
+
   async function refreshTargets() {
     try {
       const data = await fetchJSON('/api/targets');

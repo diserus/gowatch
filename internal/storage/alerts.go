@@ -50,9 +50,6 @@ func (s *PostgresStorage) CreateAlertRule(ctx context.Context, input AlertRuleIn
 	if input.Severity == "" {
 		input.Severity = "warning"
 	}
-	if input.ForSeconds == 0 {
-		input.ForSeconds = 60
-	}
 
 	row := s.pool.QueryRow(ctx, `
 		INSERT INTO alert_rules (name, metric_name, label_match, operator, threshold, for_seconds, severity, enabled)

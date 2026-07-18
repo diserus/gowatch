@@ -201,9 +201,6 @@ func (h *Handler) handleCreateAlertRule(w http.ResponseWriter, r *http.Request) 
 	if input.Severity == "" {
 		input.Severity = "warning"
 	}
-	if input.ForSeconds == 0 {
-		input.ForSeconds = 60
-	}
 
 	rule, err := h.store.CreateAlertRule(r.Context(), input)
 	if err != nil {
