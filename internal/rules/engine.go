@@ -20,11 +20,13 @@ type Store interface {
 }
 
 type Engine struct {
-	store     Store
-	notifier  notifier.Notifier
-	interval  time.Duration
-	logger    *slog.Logger
-	firstSeen map[int64]time.Time
+	store        Store
+	notifier     notifier.Notifier
+	interval     time.Duration
+	logger       *slog.Logger
+	firstSeen    map[int64]time.Time
+	onAlertFired func(ruleName string)
+	onAlertResolved func(ruleName string)
 }
 
 func NewEngine(store Store, n notifier.Notifier, interval time.Duration, logger *slog.Logger) *Engine {
@@ -46,7 +48,12 @@ func NewEngine(store Store, n notifier.Notifier, interval time.Duration, logger 
 	}
 }
 
+func (e *Engine) SetOnAlertFired(fn func(ruleName string))  { e.onAlertFired = fn }
+func (e *Engine) SetOnAlertResolved(fn func(ruleName string)) { e.onAlertResolved = fn }
+
 func (e *Engine) Run(ctx context.Context) {
+	e.logger.Info("rule engine started", "interval", e.interval)
+
 	if err := e.Check(ctx, time.Now()); err != nil {
 		e.logger.Error("rule check failed", "error", err)
 	}
@@ -70,6 +77,10 @@ func (e *Engine) Check(ctx context.Context, now time.Time) error {
 	rules, err := e.store.ListAlertRules(ctx, true)
 	if err != nil {
 		return fmt.Errorf("list rules: %w", err)
+	}
+
+	if len(rules) > 0 {
+		e.logger.Info("checking alert rules", "count", len(rules))
 	}
 
 	for _, rule := range rules {
@@ -129,6 +140,10 @@ func (e *Engine) checkRule(ctx context.Context, now time.Time, rule storage.Aler
 	if _, err := e.store.CreateAlertEvent(ctx, rule.ID, value, notified); err != nil {
 		return fmt.Errorf("create alert event: %w", err)
 	}
+	if e.onAlertFired != nil {
+		e.onAlertFired(rule.Name)
+	}
+	e.logger.Warn("alert fired", "rule", rule.Name, "metric", rule.MetricName, "value", value, "threshold", rule.Threshold, "severity", rule.Severity)
 	return nil
 }
 
@@ -143,6 +158,23 @@ func (e *Engine) resolveIfActive(ctx context.Context, rule storage.AlertRule) er
 	if err := e.store.ResolveAlertEvent(ctx, event.ID); err != nil {
 		return fmt.Errorf("resolve alert: %w", err)
 	}
+
+	alert := notifier.AlertEvent{
+		RuleName:  rule.Name,
+		Severity:  "resolved",
+		Metric:    rule.MetricName,
+		Value:     0,
+		Threshold: rule.Threshold,
+		FiredAt:   time.Now(),
+	}
+	if err := e.notifier.Send(ctx, alert); err != nil {
+		e.logger.Warn("resolve notification failed", "rule_id", rule.ID, "error", err)
+	}
+
+	if e.onAlertResolved != nil {
+		e.onAlertResolved(rule.Name)
+	}
+
 	return nil
 }
 

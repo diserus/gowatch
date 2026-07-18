@@ -2,14 +2,20 @@ http:
   addr: ":9090"
 
 database:
-  url: "postgres://postgres:gowatch@localhost:5432/gowatch?sslmode=disable"
+  url: "postgres://user:password@localhost:5432/gowatch?sslmode=disable"
 
 scrape:
   interval: 15s
   timeout: 5s
   targets:
-    - name: demo-app
-      url: http://localhost:8080/metrics
+    - name: my-service
+      url: http://my-service:8080/metrics
+    - name: my-process
+      type: process
+      pid: 42
+    - name: host
+      type: host
+      proc_path: /host-proc
 
 storage:
   retention: 168h
@@ -20,7 +26,8 @@ rules:
 smtp:
   host: smtp.example.com
   port: 587
-  username: gowatch@example.com
-  from: gowatch@example.com
+  username: you@example.com
+  password: your-password
+  from: you@example.com
   to: admin@example.com
   rate_limit_every: 10m

@@ -17,7 +17,6 @@ const (
 	defaultRetentionPeriod = 7 * 24 * time.Hour
 )
 
-// Config is the server configuration loaded from YAML and environment variables.
 type Config struct {
 	HTTP     HTTPConfig     `yaml:"http"`
 	Database DatabaseConfig `yaml:"database"`
@@ -42,8 +41,11 @@ type ScrapeConfig struct {
 }
 
 type ScrapeTarget struct {
-	Name string `yaml:"name"`
-	URL  string `yaml:"url"`
+	Name     string `yaml:"name"`
+	Type     string `yaml:"type,omitempty"`
+	URL      string `yaml:"url,omitempty"`
+	PID      int    `yaml:"pid,omitempty"`
+	ProcPath string `yaml:"proc_path,omitempty"`
 }
 
 type StorageConfig struct {
@@ -64,7 +66,6 @@ type SMTPConfig struct {
 	RateLimitEvery Duration `yaml:"rate_limit_every"`
 }
 
-// Duration wraps time.Duration to support YAML values like "15s".
 type Duration struct {
 	time.Duration
 }
@@ -107,8 +108,21 @@ func (cfg Config) Validate() error {
 		if target.Name == "" {
 			return fmt.Errorf("scrape.targets[%d].name is required", i)
 		}
-		if target.URL == "" {
-			return fmt.Errorf("scrape.targets[%d].url is required", i)
+		switch target.Type {
+		case "", "http":
+			if target.URL == "" {
+				return fmt.Errorf("scrape.targets[%d].url is required for http target", i)
+			}
+		case "process":
+			if target.PID <= 0 {
+				return fmt.Errorf("scrape.targets[%d].pid must be positive for process target", i)
+			}
+		case "host":
+			if target.ProcPath == "" {
+				target.ProcPath = "/proc"
+			}
+		default:
+			return fmt.Errorf("scrape.targets[%d].type must be 'http', 'process', or 'host'", i)
 		}
 	}
 	if cfg.Storage.Retention.Duration <= 0 {

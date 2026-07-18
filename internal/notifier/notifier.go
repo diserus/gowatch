@@ -55,7 +55,7 @@ func NewEmailNotifier(cfg EmailConfig) *EmailNotifier {
 }
 
 func (n *EmailNotifier) Send(ctx context.Context, alert AlertEvent) error {
-	key := alert.RuleName
+	key := alert.RuleName + ":" + alert.Severity
 	now := n.now()
 
 	n.mu.Lock()
@@ -82,6 +82,7 @@ func (n *EmailNotifier) Send(ctx context.Context, alert AlertEvent) error {
 		return fmt.Errorf("send email: %w", err)
 	}
 
+	slog.Info("email sent", "to", n.cfg.To, "alert", alert.RuleName, "severity", alert.Severity)
 	return nil
 }
 

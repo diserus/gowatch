@@ -101,6 +101,39 @@ func (s *PostgresStorage) ListActiveAlertEvents(ctx context.Context) ([]AlertEve
 	return events, nil
 }
 
+func (s *PostgresStorage) ListAlertEvents(ctx context.Context, ruleID int64) ([]AlertEvent, error) {
+	query := `
+		SELECT e.id, e.rule_id, r.name, r.severity, r.metric_name, e.fired_at, e.resolved_at, e.value_at_fire, e.notified
+		FROM alert_events e
+		JOIN alert_rules r ON r.id = e.rule_id
+	`
+	args := []any{}
+	if ruleID > 0 {
+		query += ` WHERE e.rule_id = $1`
+		args = append(args, ruleID)
+	}
+	query += ` ORDER BY e.fired_at DESC LIMIT 200`
+
+	rows, err := s.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list alert events: %w", err)
+	}
+	defer rows.Close()
+
+	events := make([]AlertEvent, 0)
+	for rows.Next() {
+		event, err := scanAlertEvent(rows)
+		if err != nil {
+			return nil, err
+		}
+		events = append(events, event)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("alert event rows: %w", err)
+	}
+	return events, nil
+}
+
 func (s *PostgresStorage) ActiveAlertEventByRule(ctx context.Context, ruleID int64) (AlertEvent, error) {
 	row := s.pool.QueryRow(ctx, `
 		SELECT e.id, e.rule_id, r.name, r.severity, r.metric_name, e.fired_at, e.resolved_at, e.value_at_fire, e.notified

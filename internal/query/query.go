@@ -68,22 +68,28 @@ func rateSeries(series []storage.Series) []storage.Series {
 	result := make([]storage.Series, 0, len(series))
 	for _, item := range series {
 		if len(item.Points) < 2 {
-			item.Points = nil
+			item.Points = []storage.Point{}
 			result = append(result, item)
 			continue
 		}
-		first := item.Points[0]
-		last := item.Points[len(item.Points)-1]
-		seconds := last.Timestamp.Sub(first.Timestamp).Seconds()
-		if seconds <= 0 {
-			item.Points = nil
-			result = append(result, item)
-			continue
+		ratePoints := make([]storage.Point, 0, len(item.Points)-1)
+		for i := 1; i < len(item.Points); i++ {
+			prev := item.Points[i-1]
+			curr := item.Points[i]
+			seconds := curr.Timestamp.Sub(prev.Timestamp).Seconds()
+			if seconds <= 0 {
+				continue
+			}
+			delta := curr.Value - prev.Value
+			if delta < 0 {
+				delta = 0
+			}
+			ratePoints = append(ratePoints, storage.Point{
+				Timestamp: curr.Timestamp,
+				Value:     delta / seconds,
+			})
 		}
-		item.Points = []storage.Point{{
-			Timestamp: last.Timestamp,
-			Value:     (last.Value - first.Value) / seconds,
-		}}
+		item.Points = ratePoints
 		result = append(result, item)
 	}
 	return result

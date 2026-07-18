@@ -15,6 +15,7 @@ import (
 type Target struct {
 	Name string
 	URL  string
+	Type string
 }
 
 type Handler struct {
@@ -27,6 +28,7 @@ type Handler struct {
 type Store interface {
 	storage.Storage
 	ListActiveAlertEvents(ctx context.Context) ([]storage.AlertEvent, error)
+	ListAlertEvents(ctx context.Context, ruleID int64) ([]storage.AlertEvent, error)
 	ListAlertRules(ctx context.Context, enabledOnly bool) ([]storage.AlertRule, error)
 	CreateAlertRule(ctx context.Context, input storage.AlertRuleInput) (storage.AlertRule, error)
 	DeleteAlertRule(ctx context.Context, id int64) error
@@ -47,6 +49,7 @@ func (h *Handler) Routes() http.Handler {
 	mux.HandleFunc("GET /api/metrics/latest", h.handleMetricLatest)
 	mux.HandleFunc("GET /api/metrics/range", h.handleMetricRange)
 	mux.HandleFunc("GET /api/alerts/active", h.handleActiveAlerts)
+	mux.HandleFunc("GET /api/alerts/history", h.handleAlertHistory)
 	mux.HandleFunc("GET /api/alerts/rules", h.handleAlertRules)
 	mux.HandleFunc("POST /api/alerts/rules", h.handleCreateAlertRule)
 	mux.HandleFunc("DELETE /api/alerts/rules/{id}", h.handleDeleteAlertRule)
@@ -57,6 +60,7 @@ func (h *Handler) handleTargets(w http.ResponseWriter, r *http.Request) {
 	type responseTarget struct {
 		Name       string     `json:"name"`
 		URL        string     `json:"url"`
+		Type       string     `json:"type"`
 		Up         bool       `json:"up"`
 		LastScrape *time.Time `json:"last_scrape,omitempty"`
 	}
@@ -64,7 +68,7 @@ func (h *Handler) handleTargets(w http.ResponseWriter, r *http.Request) {
 	result := make([]responseTarget, 0, len(h.targets))
 	for _, target := range h.targets {
 		value, ts, err := h.store.QueryLatest(r.Context(), "up", map[string]string{"target": target.Name})
-		item := responseTarget{Name: target.Name, URL: target.URL}
+		item := responseTarget{Name: target.Name, URL: target.URL, Type: target.Type}
 		if err == nil {
 			item.Up = value == 1
 			item.LastScrape = &ts
@@ -147,6 +151,24 @@ func (h *Handler) handleMetricRange(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) handleActiveAlerts(w http.ResponseWriter, r *http.Request) {
 	events, err := h.store.ListActiveAlertEvents(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, events)
+}
+
+func (h *Handler) handleAlertHistory(w http.ResponseWriter, r *http.Request) {
+	var ruleID int64
+	if v := r.URL.Query().Get("rule_id"); v != "" {
+		var err error
+		ruleID, err = strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "rule_id must be an integer")
+			return
+		}
+	}
+	events, err := h.store.ListAlertEvents(r.Context(), ruleID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

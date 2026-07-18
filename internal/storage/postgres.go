@@ -44,6 +44,11 @@ func (s *PostgresStorage) Close() {
 	s.pool.Close()
 }
 
+func (s *PostgresStorage) PoolStats() (active, idle, total int) {
+	stat := s.pool.Stat()
+	return int(stat.AcquiredConns()), int(stat.IdleConns()), int(stat.TotalConns())
+}
+
 func (s *PostgresStorage) WriteBatch(ctx context.Context, points []MetricPoint) error {
 	if len(points) == 0 {
 		return nil
@@ -196,7 +201,7 @@ func (s *PostgresStorage) DeleteOlderThan(ctx context.Context, cutoff time.Time)
 	return tag.RowsAffected(), nil
 }
 
-func (s *PostgresStorage) StartRetention(ctx context.Context, every, keepFor time.Duration, logger *slog.Logger) {
+func (s *PostgresStorage) StartRetention(ctx context.Context, every, keepFor time.Duration, logger *slog.Logger, onDelete func(deleted int64)) {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -217,6 +222,9 @@ func (s *PostgresStorage) StartRetention(ctx context.Context, every, keepFor tim
 					continue
 				}
 				logger.Info("retention cleanup completed", "deleted", deleted)
+			if onDelete != nil {
+				onDelete(deleted)
+			}
 			case <-ctx.Done():
 				return
 			}

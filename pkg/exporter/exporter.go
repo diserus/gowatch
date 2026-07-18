@@ -20,7 +20,6 @@ const (
 
 var defaultStartTime = time.Now()
 
-// Registry stores application metrics and exposes them in GoWatch text format.
 type Registry struct {
 	mu      sync.RWMutex
 	metrics map[string]*metricFamily
@@ -44,19 +43,16 @@ type metricValue struct {
 	bits   atomic.Uint64
 }
 
-// Counter is a monotonically increasing metric.
 type Counter struct {
 	registry *Registry
 	family   *metricFamily
 }
 
-// Gauge is a metric that can go up or down.
 type Gauge struct {
 	registry *Registry
 	family   *metricFamily
 }
 
-// NewRegistry creates an empty metric registry.
 func NewRegistry() *Registry {
 	return &Registry{
 		metrics:      make(map[string]*metricFamily),
@@ -66,17 +62,19 @@ func NewRegistry() *Registry {
 	}
 }
 
-// RegisterDefaultGoMetrics starts background collection of basic Go runtime metrics.
 func (r *Registry) RegisterDefaultGoMetrics() {
 	r.defaultsOnce.Do(func() {
 		goroutines := r.NewGauge("go_goroutines")
 		heapAlloc := r.NewGauge("go_memory_heap_alloc_bytes")
 		heapSys := r.NewGauge("go_memory_heap_sys_bytes")
+		heapInuse := r.NewGauge("go_memory_heap_inuse_bytes")
+		heapObjects := r.NewGauge("go_memory_heap_objects")
+		stackInuse := r.NewGauge("go_memory_stack_inuse_bytes")
 		gcPause := r.NewCounter("go_gc_pause_seconds_total")
 		gcRuns := r.NewCounter("go_gc_runs_total")
 		uptime := r.NewCounter("process_uptime_seconds")
 
-		updateDefaultGoMetrics(goroutines, heapAlloc, heapSys, gcPause, gcRuns, uptime, r.startTime)
+		updateDefaultGoMetrics(goroutines, heapAlloc, heapSys, heapInuse, heapObjects, stackInuse, gcPause, gcRuns, uptime, r.startTime)
 		close(r.defaultsDone)
 
 		go func() {
@@ -86,7 +84,7 @@ func (r *Registry) RegisterDefaultGoMetrics() {
 			for {
 				select {
 				case <-ticker.C:
-					updateDefaultGoMetrics(goroutines, heapAlloc, heapSys, gcPause, gcRuns, uptime, r.startTime)
+					updateDefaultGoMetrics(goroutines, heapAlloc, heapSys, heapInuse, heapObjects, stackInuse, gcPause, gcRuns, uptime, r.startTime)
 				case <-r.defaultsStop:
 					return
 				}
@@ -95,26 +93,22 @@ func (r *Registry) RegisterDefaultGoMetrics() {
 	})
 }
 
-// Close stops background collectors owned by the registry.
 func (r *Registry) Close() {
 	r.defaultsClose.Do(func() {
 		close(r.defaultsStop)
 	})
 }
 
-// NewCounter registers or returns a counter family with the given label names.
 func (r *Registry) NewCounter(name string, labels ...string) *Counter {
 	family := r.registerFamily(name, metricTypeCounter, labels)
 	return &Counter{registry: r, family: family}
 }
 
-// NewGauge registers or returns a gauge family with the given label names.
 func (r *Registry) NewGauge(name string, labels ...string) *Gauge {
 	family := r.registerFamily(name, metricTypeGauge, labels)
 	return &Gauge{registry: r, family: family}
 }
 
-// Handler returns an HTTP handler that renders all metrics in text format.
 func (r *Registry) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; version=0.0.1; charset=utf-8")
@@ -122,7 +116,6 @@ func (r *Registry) Handler() http.Handler {
 	})
 }
 
-// InstrumentHandler wraps a handler and records request count and total duration.
 func (r *Registry) InstrumentHandler(path string, next http.Handler) http.Handler {
 	requests := r.NewCounter("http_requests_total", "method", "path", "status")
 	durationSum := r.NewCounter("http_request_duration_seconds_sum", "path")
@@ -141,12 +134,10 @@ func (r *Registry) InstrumentHandler(path string, next http.Handler) http.Handle
 	})
 }
 
-// Inc increments a counter by 1.
 func (c *Counter) Inc(labelValues ...string) {
 	c.Add(1, labelValues...)
 }
 
-// Add increments a counter by a non-negative value.
 func (c *Counter) Add(delta float64, labelValues ...string) {
 	if delta < 0 || math.IsNaN(delta) || math.IsInf(delta, 0) {
 		return
@@ -155,12 +146,10 @@ func (c *Counter) Add(delta float64, labelValues ...string) {
 	atomicAddFloat64(&value.bits, delta)
 }
 
-// Value returns the current counter value for a label set.
 func (c *Counter) Value(labelValues ...string) float64 {
 	return math.Float64frombits(c.registry.valueFor(c.family, labelValues).bits.Load())
 }
 
-// Set updates a gauge value.
 func (g *Gauge) Set(value float64, labelValues ...string) {
 	if math.IsNaN(value) || math.IsInf(value, 0) {
 		return
@@ -168,17 +157,14 @@ func (g *Gauge) Set(value float64, labelValues ...string) {
 	g.registry.valueFor(g.family, labelValues).bits.Store(math.Float64bits(value))
 }
 
-// Inc increments a gauge by 1.
 func (g *Gauge) Inc(labelValues ...string) {
 	g.Add(1, labelValues...)
 }
 
-// Dec decrements a gauge by 1.
 func (g *Gauge) Dec(labelValues ...string) {
 	g.Add(-1, labelValues...)
 }
 
-// Add updates a gauge by delta.
 func (g *Gauge) Add(delta float64, labelValues ...string) {
 	if math.IsNaN(delta) || math.IsInf(delta, 0) {
 		return
@@ -187,12 +173,10 @@ func (g *Gauge) Add(delta float64, labelValues ...string) {
 	atomicAddFloat64(&value.bits, delta)
 }
 
-// Value returns the current gauge value for a label set.
 func (g *Gauge) Value(labelValues ...string) float64 {
 	return math.Float64frombits(g.registry.valueFor(g.family, labelValues).bits.Load())
 }
 
-// Format renders all registered metrics in the text protocol from README.md.
 func (r *Registry) Format() string {
 	r.mu.RLock()
 	families := make([]*metricFamily, 0, len(r.metrics))
@@ -352,13 +336,16 @@ func formatLabels(labels map[string]string, labelOrder []string) string {
 	return "{" + strings.Join(parts, ",") + "}"
 }
 
-func updateDefaultGoMetrics(goroutines, heapAlloc, heapSys *Gauge, gcPause, gcRuns, uptime *Counter, start time.Time) {
+func updateDefaultGoMetrics(goroutines, heapAlloc, heapSys, heapInuse, heapObjects, stackInuse *Gauge, gcPause, gcRuns, uptime *Counter, start time.Time) {
 	var mem runtime.MemStats
 	runtime.ReadMemStats(&mem)
 
 	goroutines.Set(float64(runtime.NumGoroutine()))
 	heapAlloc.Set(float64(mem.HeapAlloc))
 	heapSys.Set(float64(mem.HeapSys))
+	heapInuse.Set(float64(mem.HeapInuse))
+	heapObjects.Set(float64(mem.HeapObjects))
+	stackInuse.Set(float64(mem.StackInuse))
 	gcPause.setAbsolute(float64(mem.PauseTotalNs) / float64(time.Second))
 	gcRuns.setAbsolute(float64(mem.NumGC))
 	uptime.setAbsolute(time.Since(start).Seconds())
